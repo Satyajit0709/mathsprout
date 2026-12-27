@@ -1,0 +1,1408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MathSprout: mental maths trainer</title>
+<meta name="description" content="Practise mental addition and subtraction with flashing numbers, and see how sums work with blocks. Free for students.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231b7f45'/%3E%3Cpath d='M16 27V15M16 17C9 17 6 13 6 8c6 0 10 3 10 9zM16 15c0-5 4-8 10-8 0 5-4 8-10 8z' fill='%23a5e065' stroke='%23a5e065' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+  /* Fredoka, SIL Open Font License 1.1, stored with the site */
+  @font-face { font-family: Fredoka; src: url(fredoka.woff2) format("woff2"); font-weight: 300 700; font-display: swap; }
+  :root {
+    --ink: #22304f; --muted: #56627c; --line: #d9e2ee; --card: #fff;
+    --green: #1b7f45; --violet: #6440bd; --blue: #1766b0; --sun: #ffc93a; --leaf: #bdeb9a;
+    --accent: var(--green); --page: #eaf6ee; --sky: linear-gradient(#bfe7fb, #eefaff 70%);
+    --hill1: #a5d977; --hill2: #74bf4c;
+  }
+  body[data-tab="sub"] { --accent: var(--violet); --page: #f2eefb; --sky: linear-gradient(#d9cdfb, #ffe9dc 75%); --hill1: #a9cf8f; --hill2: #6fae62; }
+  body[data-tab="see"] { --accent: var(--blue); --page: #eaf2fb; --sky: #fff; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 400 1.05rem/1.45 Fredoka, ui-rounded, "Segoe UI", system-ui, sans-serif; }
+  h1, h2, h3, p, dl, dd, fieldset { margin: 0; }
+  h1, h2, h3 { font-weight: 600; line-height: 1.15; }
+  button, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  :disabled { cursor: not-allowed; }
+  button:disabled { opacity: .5; }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+  /* ---------- Header and menu ---------- */
+  .top { background: var(--card); }
+  .bar { max-width: 1200px; margin: 0 auto; padding: 12px 20px; display: flex; align-items: center; justify-content: space-between; gap: 10px 24px; }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand svg { width: 42px; height: 42px; flex: none; }
+  h1 { font-size: 1.6rem; }
+  .tabs { display: flex; gap: 6px; }
+  .tabs button { display: flex; align-items: center; gap: 9px; padding: 7px 18px 7px 8px; border: 0; border-radius: 999px; background: none; font-size: 1.1rem; font-weight: 500; color: var(--muted); }
+  .tabs button:hover { background: var(--page); color: var(--ink); }
+  .tabs button[aria-current] { background: var(--accent); color: #fff; }
+  .tabs i { width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--c); color: #fff; display: grid; place-items: center; font: 600 1.5rem/1 Fredoka, sans-serif; }
+  .tabs [aria-current] i { background: #fff; color: var(--accent); }
+  .tabs svg { width: 16px; height: 16px; }
+  .who { display: flex; align-items: center; gap: 8px; border: 2px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 16px 4px 5px; min-height: 46px; max-width: 220px; font-weight: 500; }
+  .who:hover { border-color: var(--accent); }
+  .who b { width: 34px; height: 34px; flex: none; border-radius: 50%; background: var(--sun); display: grid; place-items: center; text-transform: uppercase; font-weight: 600; }
+  .who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+  .page { max-width: 1200px; margin: 0 auto; padding: 22px 20px 32px; display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 22px; align-items: start; }
+
+  /* ---------- The scene ---------- */
+  .stage { --cloud: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -14 120 64'%3E%3Cpath d='M22 48a18 18 0 0 1 2-36 26 26 0 0 1 48-2 19 19 0 0 1 28 14 12 12 0 0 1-2 24z' fill='white'/%3E%3C/svg%3E");
+    position: relative; isolation: isolate; overflow: hidden; border-radius: 28px; display: flex; flex-direction: column; gap: 10px;
+    background: var(--cloud) 24% 22px / 120px auto no-repeat, var(--cloud) 46% 62px / 76px auto no-repeat, radial-gradient(circle at 52px 46px, #ffdb5c 0 27px, #ffe99a70 28px 36px, transparent 37px), var(--sky); }
+  [data-tab="see"] .stage { background: var(--sky); }
+  .stage[data-size="large"] { font-size: 1.3rem; }
+  .stage[data-size="xl"] { font-size: 1.55rem; }
+  .tools { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px; padding: 14px 16px 0; font-size: 1rem; }
+  .tools label { display: flex; align-items: center; gap: 8px; }
+  .tools button, .tools select, .ghost { background: #fff; border: 2px solid #b9c7da; border-radius: 14px; padding: 6px 14px; min-height: 44px; font-weight: 500; }
+  .tools button:hover, .ghost:hover:not(:disabled) { border-color: var(--accent); }
+  .play { flex: 1; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; min-height: 384px; padding: 0 18px; }
+
+  .counter { list-style: none; margin: 0; padding: 0; display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows, 8), minmax(30px, 40px)); gap: 5px 8px; align-content: center; }
+  .counter li { width: 40px; border-radius: 20px; background: #fff; color: var(--muted); display: flex; align-items: center; justify-content: center; font-weight: 600; line-height: 1; }
+  .counter li.done { background: var(--green); color: #fff; }
+  .counter li.done::after { content: "\2713"; font-size: .7em; margin-left: 1px; }
+  .counter li.now { background: var(--sun); color: var(--ink); outline: 4px solid #fff; }
+
+  .area { position: relative; display: flex; min-width: 0; }
+  .view { margin: auto; width: 100%; text-align: center; display: grid; gap: 14px; justify-items: center; padding: 8px 0; }
+  .view h2 { font-size: 2.3em; }
+  .view h3 { font-size: 1.9em; }
+  .cards { display: flex; justify-content: center; margin-bottom: 6px; }
+  .cards span { min-width: 88px; padding: 22px 12px; background: #fff; border-radius: 18px; font-weight: 600; font-size: 2.6rem; line-height: 1; box-shadow: 0 4px 0 #22304f26; }
+  .cards span:nth-child(1) { transform: rotate(-7deg) translateY(6px); }
+  .cards span:nth-child(2) { z-index: 1; background: var(--sun); }
+  .cards span:nth-child(3) { transform: rotate(7deg) translateY(6px); }
+
+  .flash { position: absolute; inset: 0; container-type: size; display: flex; align-items: center; justify-content: center; }
+  #number { --w: .6; --h: 56cqh; font-weight: 600; line-height: 1; white-space: nowrap; font-size: min(calc(var(--w) * 100cqw / (var(--chars, 2) * .66)), var(--h)); }
+  #number.neg { color: #b3261e; }
+  [data-size="large"] #number { --w: .8; --h: 74cqh; }
+  [data-size="xl"] #number { --w: 1; --h: 92cqh; }
+  #number.get-ready { color: var(--accent); font-size: 7rem; }
+  #readyLabel { position: absolute; top: 8%; left: 0; right: 0; text-align: center; font-weight: 500; font-size: 1.4em; }
+
+  .go { background: var(--sun); border: 0; border-radius: 18px; box-shadow: 0 5px 0 #d09300; padding: 12px 36px; min-height: 56px; font-weight: 600; font-size: 1.35em; }
+  .go:hover { background: #ffd766; }
+  .go:active { transform: translateY(3px); box-shadow: 0 2px 0 #d09300; }
+  .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+  #answerForm { display: grid; gap: 16px; justify-items: center; width: 100%; }
+  #answer { width: min(100%, 6em); font-weight: 600; font-size: 2.8em; line-height: 1.2; text-align: center; padding: 6px; border-radius: 18px; border: 4px solid var(--accent); background: #fff; }
+  .verdict { padding: 6px 24px; border-radius: 18px; outline: none; }
+  .verdict.right { background: var(--green); color: #fff; animation: pop .45s ease-out; }
+  .verdict.wrong { background: #ffd2c6; color: #7c1d0c; }
+  @keyframes pop { 0% { transform: scale(.6); } 60% { transform: scale(1.1); } }
+  .totals { display: flex; flex-wrap: wrap; gap: 6px 36px; justify-content: center; }
+  .totals dd { font-weight: 600; font-size: 2.3em; line-height: 1.1; }
+  .sum { font-weight: 500; font-size: 1.35em; word-spacing: .12em; max-width: 100%; }
+  .sum b { color: var(--accent); font-weight: 600; }
+  .step { font-weight: 600; font-size: 2.6em; line-height: 1.1; }
+
+  /* ---------- Pip and the garden ---------- */
+  .band { position: relative; display: flex; align-items: flex-end; gap: 6px 14px; padding: 6px 18px 12px; min-height: 156px; }
+  .hills { position: absolute; z-index: -1; left: 0; right: 0; bottom: 0; width: 100%; height: 108px; }
+  .pip { flex: none; width: 104px; padding: 0; border: 0; background: none; border-radius: 20px; }
+  .pip svg { display: block; width: 100%; overflow: visible; }
+  .pip .body { transform-origin: 60px 130px; animation: breathe 3.4s ease-in-out infinite; }
+  .pip .eyes { transform-origin: 60px 82px; animation: blink 4.6s infinite; }
+  .pip [data-m] { display: none; }
+  .pip[data-mood="happy"] [data-m~="happy"], .pip[data-mood="watch"] [data-m~="watch"], .pip[data-mood="cheer"] [data-m~="cheer"], .pip[data-mood="oops"] [data-m~="oops"] { display: inline; }
+  .pip[data-mood="cheer"] svg, .pip.jump svg { animation: jump .55s ease-out 2; }
+  @keyframes breathe { 50% { transform: scale(1.025, .975); } }
+  @keyframes blink { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.1); } }
+  @keyframes jump { 0%, 100% { transform: none; } 40% { transform: translateY(-20px) rotate(-4deg); } }
+  .bubble { position: relative; flex: 0 1 auto; max-width: 21em; margin-bottom: 40px; padding: 10px 16px; border-radius: 18px; background: #fff; font-weight: 500; line-height: 1.3; }
+  [data-tab="see"] .bubble { background: #eaf2fb; }
+  .bubble::before { content: ""; position: absolute; left: -9px; bottom: 14px; border: solid transparent; border-width: 8px 10px 8px 0; border-right-color: #fff; }
+  [data-tab="see"] .bubble::before { border-right-color: #eaf2fb; }
+  .plants { flex: 1 1 0; min-width: 60px; height: 104px; display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-end; gap: 0 2px; overflow: hidden; }
+  .plants svg { width: 50px; height: 100px; flex: none; }
+  .plants .new { transform-origin: 50% 100%; animation: grow .9s ease-out; }
+  @keyframes grow { from { transform: scale(.2); } 70% { transform: scale(1.08); } }
+  .visitor { position: absolute; width: 36px; pointer-events: none; }
+  .visitor.ladybird { right: 34%; bottom: 4px; width: 26px; }
+  .visitor.butterfly { right: 21%; top: 0; animation: flutter 5s ease-in-out infinite; }
+  .visitor.bee { right: 5%; top: -12px; animation: flutter 3.6s ease-in-out infinite reverse; }
+  @keyframes flutter { 25% { transform: translate(-12px, -7px) rotate(-8deg); } 75% { transform: translate(10px, 6px) rotate(8deg); } }
+  /* Everything holds still while numbers are flashing */
+  .stage[data-state="flashing"] .bubble { visibility: hidden; }
+  .stage[data-state="flashing"] :is(.body, .eyes, .visitor) { animation: none; }
+  .burst { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
+  .burst i { position: absolute; left: 50%; top: 40%; width: 14px; height: 18px; border-radius: 80% 10% 80% 10%; }
+
+  /* ---------- Soroban for the slow replay ---------- */
+  .abacus { --b: 22px; --r: 46px; display: flex; justify-content: center; border: 8px solid #a5683a; border-radius: 12px; width: fit-content; max-width: 100%; margin: 0 auto; }
+  .rod { position: relative; width: var(--r); height: calc(var(--b) * 7 + 6px); background: linear-gradient(#7b4a26, #7b4a26) center / 4px 100% no-repeat #fbf1e0; }
+  .rod::before { content: ""; position: absolute; left: 0; right: 0; top: calc(var(--b) * 2); height: 6px; background: #a5683a; }
+  .bead { position: absolute; left: 3px; right: 3px; top: 0; height: calc(var(--b) - 2px); border-radius: 11px; background: #cf9a68; transition: transform .4s ease; }
+  .bead.on { background: #e2452b; }
+  .digits { display: flex; justify-content: center; }
+  .digits span { width: 46px; font-weight: 600; font-size: 1.2rem; }
+
+  /* ---------- See how it works ---------- */
+  .see { flex: 1; display: grid; gap: 14px; align-content: start; padding: 0 18px; }
+  .see h2 { text-align: center; font-size: 1.8rem; }
+  .try { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: center; }
+  .try input { width: 2.7em; min-height: 56px; text-align: center; font-weight: 600; font-size: 1.6rem; border: 3px solid #b9c7da; border-radius: 16px; background: #fff; }
+  .try .go { font-size: 1.15rem; padding: 10px 22px; }
+  .ops { display: flex; border: 3px solid #b9c7da; border-radius: 16px; overflow: hidden; }
+  .ops button { width: 50px; min-height: 50px; border: 0; background: #fff; font-size: 1.7rem; font-weight: 600; line-height: 1; }
+  .ops button[aria-pressed="true"] { background: var(--blue); color: #fff; }
+  .ops :focus-visible { outline-offset: -4px; }
+  #seeError { text-align: center; color: #a62a10; font-weight: 500; }
+  #seeError:empty { display: none; }
+  .show { display: flex; align-items: center; justify-content: center; gap: 24px; background: #eaf2fb; border-radius: 22px; padding: 14px; }
+  #blocks { display: block; flex: 1 1 0; min-width: 0; width: 100%; height: 300px; }
+  #blocks text { font: 500 17px Fredoka, sans-serif; fill: var(--muted); }
+  #blocks .cell { fill: #fff; stroke: #a9bfd8; stroke-width: 2; }
+  #blocks .tray { fill: #fff; stroke: #a9bfd8; stroke-width: 2; stroke-dasharray: 7 6; }
+  .blk { transition: transform .8s ease, opacity .5s; }
+  .blk > * { stroke-width: 1.5; }
+  .blk.a > * { fill: #3b8fe0; stroke: #155590; }
+  .blk.b > * { fill: #ff9d2e; stroke: #b86200; }
+  .blk.mark > * { stroke: var(--ink); stroke-width: 3; }
+  #blocks.three .mark > * { stroke-width: 1.6; }
+  .blk.gone > * { fill: #c3ced8; stroke: #8596a5; }
+  .blk.hid { opacity: 0; }
+  #bond text { fill: var(--ink); font-size: 27px; font-weight: 600; text-anchor: middle; dominant-baseline: central; }
+  #bond .label { fill: #b3225a; font-size: 19px; }
+  #bond .a { fill: #d3e7fb; stroke: #3b8fe0; stroke-width: 3; }
+  #bond .b { fill: #ffe3bf; stroke: #f08a12; stroke-width: 3; }
+  #bond path { fill: none; stroke: #8b9bb3; stroke-width: 3; }
+  #bond .link { stroke: #e0457b; stroke-width: 5; stroke-linecap: round; }
+
+  /* Friends of 10 */
+  .modes { display: flex; justify-content: center; gap: 6px; }
+  .modes button { border: 2px solid #b9c7da; border-radius: 999px; background: #fff; padding: 7px 20px; min-height: 46px; font-weight: 500; }
+  .modes button:hover { border-color: var(--blue); }
+  .modes button[aria-pressed="true"] { background: var(--blue); border-color: var(--blue); color: #fff; }
+  [data-tab="see"] #examples { order: -1; }
+  .friends { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; justify-items: center; text-align: center; }
+  .friends h3 { font-size: 1.5em; }
+  .rainbow { width: min(100%, 600px); }
+  .rainbow svg { display: block; width: 100%; }
+  .rainbow path { fill: none; stroke: var(--c); stroke-width: 26; stroke-linecap: round; opacity: .3; transition: opacity .3s, stroke-width .3s; }
+  .rainbow .lit { opacity: 1; stroke-width: 36; }
+  .rainbow.quiz path:not(.lit) { opacity: 0; }
+  .nums { display: grid; grid-template-columns: repeat(11, 1fr); }
+  .nums button { justify-self: center; width: min(46px, 94%); height: 46px; padding: 0; border: 3px solid var(--c); border-radius: 23px; background: #fff; font-weight: 600; font-size: 1.25rem; }
+  .nums button:hover { background: #eaf2fb; }
+  .quiz .nums button:not(.one, .two) { border-color: #8b9bb3; } /* matching colours would give the answer away */
+  .nums .one { background: #3b8fe0; border-color: #155590; color: #fff; }
+  .nums .two { background: #ff9d2e; border-color: #b86200; }
+  .duo { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 12px 28px; background: #eaf2fb; border-radius: 22px; padding: 14px 22px; }
+  .ten { display: grid; grid-template-columns: repeat(5, 38px); background: #a9bfd8; gap: 2px; padding: 2px; border-radius: 6px; }
+  .ten span { height: 38px; background: #fff; padding: 3px; }
+  .ten span::after { content: ""; display: block; height: 100%; border-radius: 7px; transform: scale(0); transition: transform .3s ease calc(var(--i) * 60ms); }
+  .ten .a::after { background: #3b8fe0; transform: none; }
+  .ten .b::after { background: #ff9d2e; transform: none; }
+  #frEq { font-weight: 600; font-size: 2.3em; line-height: 1.1; min-width: 5.2em; }
+  #frText { min-height: 1.5em; font-size: 1.1em; }
+
+  .written { flex: none; display: grid; grid-template-columns: repeat(var(--cols, 3), 1.4em); font-weight: 600; font-size: 2rem; line-height: 1.25; text-align: center; background: #fff; border-radius: 16px; padding: 10px 12px; }
+  .written small { font-size: 1.05rem; color: #b3261e; min-height: 1.5em; }
+  .written s { color: #75859a; text-decoration-thickness: 3px; }
+  .written .total { border-top: 4px solid var(--ink); min-height: 1.3em; }
+  .say { text-align: center; min-height: 5.4em; }
+  .say .display { font-size: 1.9em; font-weight: 600; line-height: 1.2; color: var(--blue); }
+  .say p + p { font-size: 1.1em; max-width: 46ch; margin: 4px auto 0; }
+
+  /* ---------- Side panels ---------- */
+  .side { display: grid; gap: 18px; }
+  .panel { background: var(--card); border-radius: 24px; padding: 20px; }
+  .panel h2 { font-size: 1.35rem; margin-bottom: 12px; }
+  .panel fieldset { border: 0; padding: 0; min-width: 0; }
+  .panel fieldset + fieldset { margin-top: 16px; }
+  .panel legend { padding: 0; font-weight: 500; margin-bottom: 6px; }
+  .chips { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .chips.wide { grid-template-columns: 1fr 1fr; }
+  .chips label { position: relative; display: block; }
+  .chips input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+  .chips span, .chips button { display: grid; align-content: center; width: 100%; height: 100%; min-height: 44px; padding: 5px 4px; text-align: center; border: 2px solid var(--line); border-radius: 14px; background: #fff; font-weight: 500; font-size: 1rem; line-height: 1.2; }
+  .chips small { color: var(--muted); font-size: .88rem; font-weight: 400; }
+  .chips input:hover + span, .chips button:hover { border-color: var(--accent); }
+  .chips input:checked + span { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .chips input:checked + span small { color: #fff; }
+  .chips input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 2px; }
+  .chips input:disabled { cursor: not-allowed; }
+  .chips input:disabled + span { opacity: .55; }
+  .drops { display: flex; gap: 8px; margin: 10px 0; }
+  .drops span { flex: 1; height: 14px; border-radius: 7px; background: var(--line); }
+  .drops .full { background: #2f8fe0; }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+  .facts div { background: var(--page); border-radius: 16px; padding: 8px 12px; }
+  .facts dt { color: var(--muted); font-size: .95rem; }
+  .facts dd { font-weight: 600; font-size: 1.5rem; line-height: 1.15; }
+  .note { color: var(--muted); font-size: .92rem; }
+  .panel .note { margin-top: 12px; }
+
+  .stage.big { position: fixed; inset: 0; z-index: 10; border-radius: 0; overflow: auto; width: 100%; height: 100%; }
+  .stage.big #number.get-ready { font-size: 11rem; }
+  .stage.big #blocks { height: max(280px, calc(100vh - 620px)); }
+
+  dialog { border: 0; border-radius: 26px; padding: 26px; width: min(440px, calc(100% - 32px)); color: var(--ink); }
+  dialog::backdrop { background: #22304fb3; }
+  dialog h2 { margin-bottom: 12px; }
+  .list { display: grid; gap: 8px; margin-bottom: 16px; }
+  .list div { display: flex; gap: 8px; }
+  .list button { border: 2px solid var(--line); background: #fff; border-radius: 14px; padding: 8px 14px; min-height: 46px; font-weight: 500; }
+  .list button:hover { border-color: var(--accent); }
+  .list .pick { flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+  .newbie { display: grid; gap: 8px; }
+  .newbie label { font-weight: 500; }
+  .newbie input { width: 100%; min-height: 50px; border: 2px solid #b9c7da; border-radius: 14px; padding: 8px 14px; }
+
+  /* On wide screens the board stays in view while the settings scroll */
+  @media (min-width: 961px) { .stage { position: sticky; top: 22px; } }
+  @media (max-width: 960px) {
+    .page { grid-template-columns: minmax(0, 1fr); }
+    .bar { flex-wrap: wrap; }
+    .tabs { order: 3; flex: 1 0 100%; justify-content: center; }
+  }
+  @media (max-width: 560px) {
+    .page { padding: 12px 10px 24px; gap: 14px; }
+    .bar { padding: 10px; }
+    .brand svg { width: 36px; height: 36px; }
+    h1 { font-size: 1.35rem; }
+    .who { max-width: 150px; }
+    .tabs { gap: 2px; }
+    .tabs button { flex: 1; flex-direction: column; justify-content: flex-start; gap: 3px; font-size: .95rem; line-height: 1.1; padding: 7px 2px; border-radius: 18px; }
+    .stage { border-radius: 22px; background: var(--sky); }
+    .view h3 { font-size: 1.5em; }
+    .tools { justify-content: center; gap: 6px; padding: 10px 8px 0; }
+    .tools label { font-size: 0; gap: 0; }
+    .tools select { font-size: 1rem; }
+    .tools button, .tools select { padding: 6px 9px; }
+    .play { gap: 8px; padding: 0 10px; }
+    .counter li { width: 34px; font-size: .92rem; }
+    .abacus { --r: 33px; }
+    .digits span { width: 33px; }
+    .cards span { min-width: 58px; padding: 18px 8px; font-size: 1.5rem; }
+    .band { flex-wrap: wrap; padding: 6px 10px 8px; }
+    .pip { width: 76px; }
+    .bubble { flex: 1 1 0; margin-bottom: 16px; padding: 8px 12px; }
+    .plants { flex: 1 0 100%; justify-content: center; }
+    .see { padding: 0 10px; }
+    .show { flex-direction: column; gap: 10px; padding: 8px; }
+    #blocks, .stage.big #blocks { flex: none; height: auto; }
+    #blocks text { font-size: 20px; }
+    #blocks.three text { font-size: 27px; }
+    .modes button { padding: 7px 14px; }
+    .duo { padding: 12px; }
+    #frEq { font-size: 1.9em; min-width: 0; }
+    .friends .go { padding: 12px 20px; font-size: 1.15em; }
+    .nums button { height: 44px; border-width: 2px; font-size: 1.05rem; }
+    .ten { grid-template-columns: repeat(5, 32px); }
+    .ten span { height: 32px; }
+    .written { font-size: 1.5rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body data-tab="add">
+<header class="top" id="top">
+  <div class="bar">
+    <div class="brand">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#1b7f45"/><path d="M16 27V15M16 17C9 17 6 13 6 8c6 0 10 3 10 9zM16 15c0-5 4-8 10-8 0 5-4 8-10 8z" fill="#a5e065" stroke="#a5e065" stroke-width="2"/></svg>
+      <h1>MathSprout</h1>
+    </div>
+    <nav class="tabs" id="tabs" aria-label="Practice menu">
+      <button type="button" data-go="add"><i style="--c:var(--green)" aria-hidden="true">+</i>Addition</button>
+      <button type="button" data-go="sub"><i style="--c:var(--violet)" aria-hidden="true">&minus;</i>Subtraction</button>
+      <button type="button" data-go="see"><i style="--c:var(--blue)" aria-hidden="true"><svg viewBox="0 0 18 18" fill="currentColor"><rect width="8" height="8" rx="2"/><rect x="10" width="8" height="8" rx="2"/><rect y="10" width="8" height="8" rx="2"/><rect x="10" y="10" width="8" height="8" rx="2" fill="#ffc93a"/></svg></i>See how it works</button>
+    </nav>
+    <button class="who" id="switchPlayer" type="button" aria-label="Change player"><b id="playerLetter" aria-hidden="true">?</b><span id="playerName">Choose player</span></button>
+  </div>
+</header>
+
+<div class="page">
+  <main class="stage" id="stage" data-size="normal">
+    <div class="tools">
+      <label>Text size
+        <select id="size" aria-label="Text size"><option value="normal">Normal</option><option value="large">Large</option><option value="xl">Extra large</option></select>
+      </label>
+      <button id="sound" type="button">Sound: on</button>
+      <button id="enlarge" type="button">Enlarge</button>
+    </div>
+
+    <div class="play" id="quiz">
+      <ol class="counter" id="counter" aria-label="Numbers in this round"></ol>
+      <div class="area">
+        <div class="view" id="vReady">
+          <div class="cards" id="cards" aria-hidden="true"></div>
+          <h2 id="readyTitle"></h2>
+          <p id="readyText"></p>
+          <p id="notice" role="status"></p>
+          <button class="go" id="start" type="button">Start</button>
+        </div>
+        <div class="flash" id="vFlash" hidden>
+          <span id="readyLabel">Get ready</span>
+          <span id="number"></span>
+        </div>
+        <div class="view" id="vAnswer" hidden>
+          <h3><label for="answer" id="question">What is the total?</label></h3>
+          <form id="answerForm" autocomplete="off">
+            <input id="answer" type="text" inputmode="numeric" maxlength="7" aria-describedby="answerHint">
+            <p id="answerHint" role="status"></p>
+            <button class="go" type="submit">Check</button>
+          </form>
+        </div>
+        <div class="view" id="vResult" hidden>
+          <h3 class="verdict" id="verdict" tabindex="-1"></h3>
+          <dl class="totals">
+            <div><dt>Your answer</dt><dd id="yours"></dd></div>
+            <div><dt>Right answer</dt><dd id="right"></dd></div>
+          </dl>
+          <p class="sum" id="sum"></p>
+          <p id="points"></p>
+          <div class="row">
+            <button class="go" id="next" type="button">Next round</button>
+            <button class="ghost" id="replay" type="button">Watch on the abacus</button>
+            <button class="ghost" id="toBlocks" type="button">See it with blocks</button>
+          </div>
+        </div>
+        <div class="view" id="vReplay" hidden>
+          <p class="step" id="step"></p>
+          <div>
+            <div class="abacus" id="abacus" role="img"></div>
+            <div class="digits" id="digits" aria-hidden="true"></div>
+          </div>
+          <p>Total so far: <b id="running"></b></p>
+          <div class="row">
+            <button class="ghost" id="rBack" type="button">Back</button>
+            <button class="ghost" id="rPlay" type="button">Pause</button>
+            <button class="ghost" id="rNext" type="button">Forward</button>
+            <button class="ghost" id="rClose" type="button">Close replay</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="row" id="stopRow" hidden><button class="ghost" id="stop" type="button">Stop this round</button></div>
+
+    <div class="see" id="see" hidden>
+      <h2>See how it works</h2>
+      <div class="modes" role="group" aria-label="Choose what to see">
+        <button type="button" id="mFriends">Friends of 10</button>
+        <button type="button" id="mSum">Show a sum</button>
+      </div>
+      <div class="friends" id="friends">
+        <h3 id="frAsk"></h3>
+        <div class="rainbow" id="rainbow">
+          <svg viewBox="0 0 1100 372" aria-hidden="true"></svg>
+          <div class="nums" id="nums"></div>
+        </div>
+        <div class="duo"><div class="ten" id="ten" aria-hidden="true"></div><p id="frEq"></p></div>
+        <p id="frText" aria-live="polite"></p>
+        <div class="row"><button class="go" id="frPlay" type="button">Play: find my friend</button><button class="ghost" id="frStop" type="button">Back to the rainbow</button></div>
+      </div>
+      <div class="friends" id="sums" hidden style="justify-items:stretch">
+      <form class="try" id="seeForm" autocomplete="off">
+        <input id="numA" inputmode="numeric" maxlength="3" aria-label="First number" value="8">
+        <div class="ops" role="group" aria-label="Add or take away">
+          <button type="button" id="opAdd" aria-label="Add" aria-pressed="true">+</button>
+          <button type="button" id="opSub" aria-label="Take away" aria-pressed="false">&minus;</button>
+        </div>
+        <input id="numB" inputmode="numeric" maxlength="3" aria-label="Second number" value="8">
+        <button class="go" type="submit">Show me</button>
+      </form>
+      <p id="seeError" role="alert"></p>
+      <div class="show">
+        <svg id="blocks" role="img" aria-labelledby="sayEq sayText"></svg>
+        <div class="written" id="written" aria-hidden="true"></div>
+      </div>
+      <div class="say" aria-live="polite"><p class="display" id="sayEq"></p><p id="sayText"></p></div>
+      <div class="row">
+        <button class="ghost" id="sBack" type="button">Back</button>
+        <button class="ghost" id="sPlay" type="button">Play</button>
+        <button class="ghost" id="sNext" type="button">Next step</button>
+      </div>
+      </div>
+    </div>
+
+    <div class="band" id="band">
+      <svg class="hills" viewBox="0 0 800 108" preserveAspectRatio="none" aria-hidden="true"><path d="M0 46C140 4 270 0 420 32S690 56 800 14V108H0Z" fill="var(--hill1)"/><path d="M0 74C160 40 330 54 480 68S700 74 800 50V108H0Z" fill="var(--hill2)"/></svg>
+      <button class="pip" id="pip" type="button" aria-label="Pip the sprout" data-mood="happy">
+        <svg viewBox="0 0 120 140" aria-hidden="true">
+          <g class="body">
+            <g fill="none" stroke="#e39a1c" stroke-width="8" stroke-linecap="round">
+              <path data-m="happy watch" d="M22 92q-10 6-9 18M98 92q10 6 9 18"/>
+              <path data-m="cheer" d="M22 86Q8 78 9 60M98 86q14-8 13-26"/>
+              <path data-m="oops" d="M22 92q-8 10 4 18M98 92Q110 78 102 66"/>
+            </g>
+            <ellipse cx="42" cy="130" rx="13" ry="7" fill="#d98a10"/><ellipse cx="78" cy="130" rx="13" ry="7" fill="#d98a10"/>
+            <path d="M60 46V26" stroke="#2c8a3d" stroke-width="6" stroke-linecap="round"/>
+            <path d="M60 30C42 32 28 22 26 5c19-2 33 8 34 25z" fill="#58b947"/><path d="M60 28C62 10 76 0 96 3c0 18-15 28-36 25z" fill="#7dd05c"/>
+            <path d="M60 40c29 0 43 23 43 49s-18 41-43 41-43-15-43-41 14-49 43-49z" fill="#ffc244"/>
+            <ellipse cx="60" cy="108" rx="25" ry="17" fill="#ffe2a0"/>
+            <g class="eyes" fill="#22304f"><ellipse cx="44" cy="82" rx="7" ry="9"/><ellipse cx="76" cy="82" rx="7" ry="9"/><circle cx="46.500" cy="78" r="2.700" fill="#fff"/><circle cx="78.500" cy="78" r="2.700" fill="#fff"/></g>
+            <circle cx="31" cy="96" r="6" fill="#ff9a7b"/><circle cx="89" cy="96" r="6" fill="#ff9a7b"/>
+            <path data-m="happy" d="M50 96q10 10 20 0" fill="none" stroke="#22304f" stroke-width="4" stroke-linecap="round"/>
+            <ellipse data-m="watch" cx="60" cy="99" rx="5" ry="5.500" fill="#22304f"/>
+            <path data-m="cheer" d="M46 94h28q-2 17-14 17T46 94z" fill="#8c2435"/>
+            <path data-m="oops" d="M51 101q9-8 18 0" fill="none" stroke="#22304f" stroke-width="4" stroke-linecap="round"/>
+          </g>
+        </svg>
+      </button>
+      <p class="bubble" id="bubble" aria-live="polite"></p>
+      <div class="plants" id="plants" role="img"></div>
+      <div id="visitors" aria-hidden="true"></div>
+    </div>
+  </main>
+
+  <aside class="side" id="side">
+    <section class="panel" aria-labelledby="progTitle">
+      <h2 id="progTitle">Your garden</h2>
+      <p id="goal"></p>
+      <div class="drops" id="drops" aria-hidden="true"></div>
+      <p class="note" id="visitGoal"></p>
+      <dl class="facts">
+        <div><dt>Points</dt><dd id="sScore">0</dd></div>
+        <div><dt>Flowers</dt><dd id="sFlowers">0</dd></div>
+        <div><dt>Streak</dt><dd id="sStreak">0</dd></div>
+        <div><dt>Best streak</dt><dd id="sBest">0</dd></div>
+      </dl>
+      <p class="note"><span id="sRounds">0 / 0</span> rounds correct</p>
+      <p class="note" id="saveNote">Saved in this browser, on this device only.</p>
+    </section>
+    <section class="panel" id="setup" aria-labelledby="setupTitle"><h2 id="setupTitle">Set up your round</h2><div id="fields"></div></section>
+    <section class="panel" id="examples" aria-labelledby="exTitle" hidden>
+      <h2 id="exTitle">Try these</h2>
+      <div id="exList"></div>
+    </section>
+  </aside>
+</div>
+
+<dialog id="players" aria-labelledby="playersTitle">
+  <h2 id="playersTitle">Who is playing?</h2>
+  <div class="list" id="playerList"></div>
+  <form class="newbie" id="newPlayer" autocomplete="off">
+    <label for="nick">New nickname</label>
+    <input id="nick" maxlength="14" required>
+    <p class="note" id="nickHint">Pick a fun nickname, not your full name.</p>
+    <button class="go" type="submit">Play</button>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const KEY = 'mathsprout.v1';
+  const POINTS = 10;
+  const MINUS = '\u2212';
+  const num = v => (Number.isFinite(v) && v >= 0 ? v : 0);
+  const make = (tag, cls = '', text = '') => { const e = document.createElement(tag); if (cls) e.className = cls; e.textContent = text; return e; };
+  const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+  const total = list => list.reduce((a, b) => a + b, 0);
+  const fmt = n => (n < 0 ? MINUS + -n : String(n));
+
+  /* ---------- Menu and settings ---------- */
+  // What Pip says before a round. The first line for each tab is shown first.
+  const TIPS = {
+    add: ['Make a ten first! For 8 + 7, think 8 + 2 is 10, then 5 more is 15.', 'Say the running total in your head, not the numbers.', 'Adding 9? Add 10, then take 1 back.'],
+    sub: [`Go down to ten first! For 16 ${MINUS} 8, think 16 ${MINUS} 6 is 10, then 2 less is 8.`, 'See a minus sign? Take that one away.', 'Taking away 9? Take away 10, then add 1 back.'],
+    see: ['7 and 3 are best friends. Together they always make 10!', 'Know the friends of 10 and big sums get easy.'],
+  };
+  const PRAISE = ['Brilliant!', 'You did it!', 'Super sharp!', 'Wow, spot on!', 'Your brain is blooming!'];
+  const GIGGLES = ['Hee hee, that tickles!', 'Boing!', 'I am rooting for you!', 'Water me with right answers!'];
+  const speeds = [0.5, 0.75, 1, 1.5, 2, 3, 4, 5].map(s => [s, `${s} s`]);
+  const FIELDS = {
+    add: [
+      { key: 'digits', title: 'Size of numbers', wide: true, list: [[1, '1 digit', '7 + 5'], [2, '2 digits', '34 + 28'], [3, '3 digits', '256 + 137'], [4, '4 digits', '4120 + 1385']] },
+      { key: 'count', title: 'How many numbers', list: [3, 4, 5, 6, 8, 10, 15, 20].map(n => [n, String(n)]) },
+      { key: 'speed', title: 'Seconds for each number', list: speeds },
+    ],
+    sub: [
+      { key: 'digits', title: 'Size of numbers', wide: true, list: [[1, '1 digit', `9 ${MINUS} 4`], [2, '2 digits', `62 ${MINUS} 35`], [3, '3 digits', `530 ${MINUS} 245`], [4, '4 digits', `7200 ${MINUS} 1850`]] },
+      { key: 'mix', title: 'Type of sum', wide: true, list: [[1, 'Plus and minus', `7 + 8 ${MINUS} 9`], [0, 'Only minus', `16 ${MINUS} 8`]] },
+      { key: 'count', title: 'How many numbers', list: [2, 3, 4, 5, 6, 8, 10, 15].map(n => [n, String(n)]) },
+      { key: 'speed', title: 'Seconds for each number', list: speeds },
+    ],
+  };
+  const PREFS = { size: 'normal', sound: true, add: { digits: 1, count: 8, speed: 2 }, sub: { digits: 1, mix: 1, count: 8, speed: 2 } };
+  let tab = 'add';
+
+  /* ---------- Saved data ---------- */
+  let memory = { current: null, players: [] };
+  let canSave = true;
+  function load() {
+    if (!canSave) return memory;
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY));
+      if (d && Array.isArray(d.players)) memory = d;
+    } catch { /* unreadable data: keep what is in memory */ }
+    return memory;
+  }
+  // Re-read before each change so two open tabs do not overwrite each other.
+  function change(fn) {
+    fn(load());
+    try { localStorage.setItem(KEY, JSON.stringify(memory)); }
+    catch {
+      canSave = false;
+      $('saveNote').textContent = 'This browser is not saving data, so scores will be lost when you close the page.';
+    }
+  }
+  let playerId = null;
+  const player = (d = memory) => d.players.find(p => p.id === playerId);
+  function prefs(p = player()) {
+    const s = p?.prefs ?? {};
+    return { size: s.size ?? PREFS.size, sound: s.sound ?? PREFS.sound, add: { ...PREFS.add, ...s.add }, sub: { ...PREFS.sub, ...(s.sub && 'digits' in s.sub ? s.sub : {}) } }; // older saves used a different subtraction setup
+  }
+  const setPref = fn => change(d => { const p = player(d); if (p) { const s = prefs(p); fn(s); p.prefs = s; } });
+
+  /* ---------- Sound ---------- */
+  let audio;
+  function wakeAudio() {
+    try { audio ??= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch { audio = null; }
+  }
+  function beep(freq, at = 0, len = .08) {
+    if (!audio || !prefs().sound) return;
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + at;
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(.12, t);
+    g.gain.exponentialRampToValueAtTime(.001, t + len);
+    o.connect(g).connect(audio.destination);
+    o.start(t); o.stop(t + len);
+  }
+
+  /* ---------- Abacus ---------- */
+  function setAbacus(box, value, rods) {
+    if (box.children.length !== rods) box.replaceChildren(...Array.from({ length: rods }, () => {
+      const rod = make('div', 'rod');
+      for (let i = 0; i < 5; i++) rod.append(make('div', 'bead'));
+      return rod;
+    }));
+    const text = String(value).padStart(rods, '0');
+    [...box.children].forEach((rod, i) => {
+      const d = Number(text[i]), ones = d % 5;
+      [...rod.children].forEach((bead, k) => {
+        const on = k === 0 ? d >= 5 : k <= ones;
+        // k = 0 is the "5" bead, which moves down to count. The others move up.
+        const y = k === 0 ? `calc(var(--b) * ${on ? 1 : 0})` : `calc(var(--b) * ${(on ? 1 : 2) + k} + 7px)`;
+        bead.style.transform = `translateY(${y})`;
+        bead.classList.toggle('on', on);
+      });
+    });
+    box.setAttribute('aria-label', `Abacus showing ${value}`);
+    return text;
+  }
+
+  /* ---------- Pip, the garden and the fun bits ---------- */
+  const GROW = 5; // correct answers for each flower
+  const KINDS = [
+    { name: 'daisy', n: 10, petal: '#fff', mid: '#ffc22e', w: 4.5 }, { name: 'tulip', petal: '#f2506b' },
+    { name: 'sunflower', n: 14, petal: '#ffb400', mid: '#7a4419', w: 4, r: 9 }, { name: 'cornflower', n: 9, petal: '#3f7cf0', mid: '#233a8f', w: 5 },
+    { name: 'poppy', n: 5, petal: '#ee4631', mid: '#33202a', w: 9 }, { name: 'cosmos flower', n: 8, petal: '#f07fbf', mid: '#ffd54a', w: 6 },
+    { name: 'violet', n: 5, petal: '#8553ea', mid: '#ffe27a', w: 8 }, { name: 'marigold', n: 12, petal: '#ff8a1f', mid: '#c9540a', w: 6 },
+  ];
+  const kindOf = i => KINDS[i % KINDS.length];
+  const VISITORS = [
+    { streak: 3, name: 'ladybird', art: '<svg viewBox="0 0 40 30"><circle cx="8" cy="19" r="6" fill="#22304f"/><path d="M6 26a15 15 0 0 1 30 0z" fill="#e2352b"/><path d="M21 11v15" stroke="#22304f" stroke-width="2"/><circle cx="15" cy="19" r="2.5" fill="#22304f"/><circle cx="28" cy="19" r="2.5" fill="#22304f"/></svg>' },
+    { streak: 5, name: 'butterfly', art: '<svg viewBox="0 0 40 34"><path d="M20 17C16 2 2 0 3 11c1 7 9 8 17 6-8 2-11 7-8 12 4 5 8-3 8-12zM20 17c4-15 18-17 17-6-1 7-9 8-17 6 8 2 11 7 8 12-4 5-8-3-8-12z" fill="#ec5fa8" stroke="#a02a70" stroke-width="1.5"/><path d="M20 10v16" stroke="#22304f" stroke-width="3" stroke-linecap="round"/></svg>' },
+    { streak: 10, name: 'bee', art: '<svg viewBox="0 0 40 32"><ellipse cx="17" cy="9" rx="6" ry="8" fill="#fff" stroke="#9db4cc"/><ellipse cx="26" cy="9" rx="6" ry="8" fill="#fff" stroke="#9db4cc"/><ellipse cx="21" cy="20" rx="14" ry="9" fill="#ffc22e"/><path d="M16 12v16M24 12v16" stroke="#22304f" stroke-width="4"/><circle cx="31" cy="18" r="1.8" fill="#22304f"/></svg>' },
+  ];
+
+  // Stages 0 to 4 are the plant growing; 5 is the open flower
+  function plant(stage, k) {
+    const h = [0, 20, 38, 54, 68, 76][stage], y = 104 - h, dark = 'stroke="#22304f" stroke-opacity=".25"';
+    const leaves = at => `<path d="M30 ${at}q-17 1-18-13 17-1 18 13zM30 ${at}q17 1 18-13-17-1-18 13z" fill="#4fae45"/>`;
+    let art = '<ellipse cx="30" cy="104" rx="15" ry="5" fill="#8a5a34"/>';
+    if (!stage) art += '<ellipse cx="30" cy="99" rx="5" ry="6" fill="#ffc244"/>';
+    else art += `<path d="M30 104V${y}" stroke="#2c8a3d" stroke-width="4" stroke-linecap="round"/>` + leaves(stage === 1 ? y + 3 : 88) + (stage > 2 ? leaves(70) : '');
+    if (stage === 3 || stage === 4) art += `<ellipse cx="30" cy="${y}" rx="${stage * 2}" ry="${stage * 2.6}" fill="${k.petal}" ${dark}/>`;
+    if (stage === 5) art += k.n
+      ? Array.from({ length: k.n }, (_, i) => `<ellipse cx="30" cy="${y - 13}" rx="${k.w}" ry="10" fill="${k.petal}" ${dark} transform="rotate(${i * 360 / k.n} 30 ${y})"/>`).join('') + `<circle cx="30" cy="${y}" r="${k.r ?? 7}" fill="${k.mid}"/>`
+      : `<path d="M14 ${y - 16}q8 3 9 10 1-10 7-14 6 4 7 14 1-7 9-10 3 28-16 30-19-2-16-30z" fill="${k.petal}" ${dark}/>`;
+    return `<svg viewBox="0 0 60 110" aria-hidden="true">${art}</svg>`;
+  }
+  function drawGarden(p, fresh) {
+    const right = num(p?.correct), flowers = Math.floor(right / GROW), stage = right % GROW, next = kindOf(flowers);
+    // Newest first, so on a small screen the oldest are the ones that do not fit. All art here is fixed text, never user input.
+    const show = [plant(stage, next)];
+    for (let i = flowers - 1; i >= Math.max(0, flowers - 16); i--) show.push(plant(5, kindOf(i)));
+    $('plants').innerHTML = show.join('');
+    if (fresh) $('plants').children[stage === 0 ? 1 : 0]?.classList.add('new');
+    const here = VISITORS.filter(v => num(p?.best) >= v.streak), soon = VISITORS.find(v => num(p?.best) < v.streak);
+    $('visitors').innerHTML = here.map(v => `<span class="visitor ${v.name}">${v.art}</span>`).join('');
+    $('plants').setAttribute('aria-label', `Your garden: ${flowers} flower${flowers === 1 ? '' : 's'}${here.map(v => ', a ' + v.name).join('')}`);
+    $('goal').textContent = `${GROW - stage} more correct to grow a ${next.name}`;
+    $('drops').replaceChildren(...Array.from({ length: GROW }, (_, i) => make('span', i < stage ? 'full' : '')));
+    $('visitGoal').textContent = soon ? `Get ${soon.streak} right in a row and a ${soon.name} moves in.` : 'All the garden visitors have moved in!';
+    $('sFlowers').textContent = flowers;
+  }
+  let tipAt = 0;
+  function talk(mood, text) {
+    $('pip').dataset.mood = mood;
+    $('bubble').textContent = text.replace(/ ([+\u2212]) /g, '\u00a0$1\u00a0'); // keep each sum on one line
+  }
+  function tickle() {
+    if (state === 'flashing' || state === 'answer') return;
+    const pip = $('pip');
+    wakeAudio(); beep(700, 0, .07); beep(1000, .07, .09);
+    talk('happy', GIGGLES[rand(0, GIGGLES.length - 1)]);
+    pip.classList.remove('jump'); void pip.offsetWidth; pip.classList.add('jump');
+  }
+  function burst(count) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const box = make('div', 'burst'), colours = ['#ffc22e', '#f2506b', '#3f7cf0', '#8553ea', '#2fa84f', '#ff8a1f'];
+    for (let i = 0; i < count; i++) {
+      const bit = make('i'), x = rand(-420, 420), up = rand(80, 260);
+      bit.style.background = colours[i % colours.length];
+      bit.animate([{ transform: 'translate(0, 0) scale(.4)' }, { transform: `translate(${x * .7}px, ${-up}px) rotate(${rand(90, 300)}deg)`, offset: .35 },
+        { transform: `translate(${x}px, 460px) rotate(${rand(400, 900)}deg)`, opacity: .9 }], { duration: rand(1300, 2100), easing: 'ease-out', fill: 'forwards' });
+      box.append(bit);
+    }
+    $('stage').append(box);
+    setTimeout(() => box.remove(), 2200);
+  }
+
+  /* ---------- Making the numbers ---------- */
+  function makeAddition({ digits, count }) {
+    return Array.from({ length: count }, () => rand(10 ** (digits - 1), 10 ** digits - 1));
+  }
+  // Plus and minus: every number has the chosen digits. With 1 digit, the running total stays from 0 to 20.
+  // Only minus: the first number is big enough to take all the others away.
+  function trySubtraction({ digits, mix, count }) {
+    const lo = 10 ** (digits - 1), hi = 10 ** digits - 1, k = count - 1;
+    if (!mix) {
+      const takes = Array.from({ length: k }, () => rand(lo, hi));
+      return [total(takes) + rand(0, hi), ...takes.map(n => -n)];
+    }
+    const top = digits === 1 ? 20 : hi * 2, out = [rand(lo, hi)];
+    let sum = out[0];
+    for (let i = 0; i < k; i++) {
+      const canAdd = sum + lo <= top, minus = sum >= lo && (!canAdd || Math.random() < .55);
+      const n = minus ? -rand(lo, Math.min(hi, sum)) : rand(lo, Math.min(hi, top - sum));
+      out.push(n); sum += n;
+    }
+    return out;
+  }
+  // At least half the steps take away, and one of them goes down past a ten, such as 16 - 8:
+  // that is the skill behind borrowing. (9 - 4, with just two single digits, cannot.)
+  function makeSubtraction(p) {
+    let best;
+    for (let i = 0; i < 400; i++) {
+      const out = trySubtraction(p);
+      if (out.filter(n => n < 0).length < Math.ceil((p.count - 1) / 2)) continue;
+      best = out;
+      let sum = out[0];
+      if (out.slice(1).some(n => { const was = sum; sum += n; return n < 0 && sum % 10 > was % 10; })) break;
+    }
+    return best;
+  }
+  const makeNumbers = () => (tab === 'sub' ? makeSubtraction(prefs().sub) : makeAddition(prefs().add));
+
+  /* ---------- Round ---------- */
+  // ready -> flashing -> answer -> result <-> replay
+  let state = 'ready', run = 0, numbers = [];
+  const views = { ready: 'vReady', flashing: 'vFlash', answer: 'vAnswer', result: 'vResult', replay: 'vReplay' };
+  function show(next) {
+    state = next;
+    $('stage').dataset.state = next;
+    for (const k in views) $(views[k]).hidden = k !== next;
+    $('stopRow').hidden = next !== 'flashing';
+    const busy = next === 'flashing' || next === 'answer';
+    for (const e of $('fields').querySelectorAll('input')) e.disabled = busy;
+    $('switchPlayer').disabled = busy;
+  }
+  const until = t => new Promise(r => setTimeout(r, Math.max(0, t - performance.now())));
+
+  function drawCounter(count, done, now = -1) {
+    const box = $('counter');
+    box.style.setProperty('--rows', Math.min(count, 10));
+    box.replaceChildren(...Array.from({ length: count }, (_, i) => {
+      const li = make('li', i === now ? 'now' : i < done ? 'done' : '', i + 1);
+      if (i === now) li.setAttribute('aria-current', 'step');
+      return li;
+    }));
+  }
+
+  function ready(message = '') {
+    run++;
+    playReplay(false);
+    show('ready');
+    talk('happy', TIPS[tab][tipAt++ % TIPS[tab].length]);
+    if (tab === 'see') return;
+    $('readyTitle').textContent = tab === 'add' ? 'Addition' : 'Subtraction';
+    const p = prefs()[tab];
+    drawCounter(p.count, 0);
+    $('cards').replaceChildren(...makeNumbers().slice(0, 3).map(n => make('span', '', fmt(n))));
+    $('readyText').textContent = tab === 'add'
+      ? `${p.count} numbers will flash, one at a time. Add them all up.`
+      : p.mix ? `${p.count} numbers will flash. Add them, but take away any with a minus sign.`
+        : `${p.count} numbers will flash. Start with the first and take away the others.`;
+    $('notice').textContent = message;
+  }
+
+  async function play() {
+    if (tab === 'see' || (state !== 'ready' && state !== 'result')) return;
+    if (!player()) return openPlayers();
+    wakeAudio();
+    const me = ++run, p = prefs()[tab], el = $('number');
+    numbers = makeNumbers();
+    show('flashing');
+    talk('watch', '');
+    $('stop').focus({ preventScroll: true });
+    drawCounter(p.count, 0);
+
+    $('readyLabel').hidden = false;
+    el.className = 'get-ready';
+    let t = performance.now();
+    for (const n of [3, 2, 1]) {
+      el.textContent = n; beep(440);
+      t += 700; await until(t);
+      if (me !== run) return;
+    }
+    $('readyLabel').hidden = true;
+    el.textContent = ''; el.className = '';
+    el.style.setProperty('--chars', Math.max(2, ...numbers.map(n => fmt(n).length)));
+    t += 400; await until(t);
+    if (me !== run) return;
+
+    // Each number gets its full time slot; the end of the slot is blank so repeats are easy to see.
+    const slot = p.speed * 1000, gap = Math.min(250, slot * .25);
+    t = performance.now();
+    for (let i = 0; i < numbers.length; i++) {
+      el.textContent = fmt(numbers[i]);
+      el.className = numbers[i] < 0 ? 'neg' : '';
+      drawCounter(p.count, i, i);
+      beep(numbers[i] < 0 ? 560 : 720);
+      await until(t + slot - gap);
+      if (me !== run) return;
+      el.textContent = '';
+      drawCounter(p.count, i + 1);
+      t += slot; await until(t);
+      if (me !== run) return;
+    }
+    show('answer');
+    talk('happy', 'What did you get?');
+    $('question').textContent = tab === 'sub' && !p.mix ? 'How much is left?' : 'What is the total?';
+    $('answer').value = ''; $('answerHint').textContent = '';
+    $('answer').focus();
+  }
+
+  function check(e) {
+    e.preventDefault();
+    if (state !== 'answer') return;           // a round can only be scored once
+    const text = $('answer').value.trim();
+    if (!/^\d+$/.test(text)) { $('answerHint').textContent = 'Type your answer using numbers only.'; return; }
+    show('result');
+    const answer = total(numbers), given = Number(text), ok = given === answer;
+    const bestBefore = num(player()?.best);
+    change(d => {
+      const p = player(d); if (!p) return;
+      p.rounds = num(p.rounds) + 1;
+      p.streak = ok ? num(p.streak) + 1 : 0;
+      p.best = Math.max(num(p.best), p.streak);
+      if (ok) { p.correct = num(p.correct) + 1; p.score = num(p.score) + POINTS; }
+    });
+    drawScores(ok);
+    $('verdict').textContent = ok ? `Correct! +${POINTS} points` : 'Wrong this time';
+    $('verdict').className = 'verdict ' + (ok ? 'right' : 'wrong');
+    $('yours').textContent = given;
+    $('right').textContent = answer;
+    const line = numbers.map((n, i) => (i ? (n < 0 ? ` ${MINUS} ` : ' + ') : '') + Math.abs(n)).join('') + ' = ';
+    $('sum').replaceChildren(line, make('b', '', answer));
+    const p = player();
+    $('points').textContent = `Total score: ${num(p?.score)}` + (ok && p?.streak > 1 ? `. ${p.streak} in a row!` : '');
+    $('toBlocks').hidden = numbers.length !== 2 || !!problem(numbers[0], numbers[1] < 0 ? '-' : '+', Math.abs(numbers[1]));
+    if (ok) {
+      const flower = p && p.correct % GROW === 0, guest = VISITORS.find(v => v.streak === p?.streak && p.streak > bestBefore);
+      talk('cheer', flower ? `Look! You grew a ${kindOf(p.correct / GROW - 1).name}!`
+        : guest ? `${p.streak} in a row! A ${guest.name} came to live in your garden!`
+          : p?.streak > 2 ? `${p.streak} in a row! Keep going!` : PRAISE[rand(0, PRAISE.length - 1)]);
+      [523, 659, 784, ...(flower || guest ? [1047, 1319] : [])].forEach((f, i) => beep(f, i * .11, .22));
+      burst(flower || guest ? 70 : 32);
+    } else {
+      talk('oops', 'Good try! Watch it slowly to see where it changed.');
+      beep(300, 0, .18); beep(240, .16, .25);
+    }
+    $('verdict').focus({ preventScroll: true }); // not on a button, so a second Enter does nothing
+  }
+
+  /* ---------- Slow replay on the abacus ---------- */
+  let at = -1, timer = null, rods = 2;
+  function openReplay() {
+    let sum = 0;
+    rods = Math.max(2, ...numbers.map(n => String(sum += n).length));
+    show('replay');
+    talk('happy', 'Red beads are counting. A top bead is worth 5.');
+    at = -1; drawStep(); playReplay(true);
+    $('rPlay').focus({ preventScroll: true });
+  }
+  function drawStep() {
+    const sum = total(numbers.slice(0, at + 1)), n = numbers[at];
+    $('step').textContent = at < 0 ? 'Start at 0' : (n < 0 ? MINUS + ' ' : '+ ') + Math.abs(n);
+    $('running').textContent = sum;
+    drawCounter(numbers.length, Math.max(at, 0), at);
+    $('digits').replaceChildren(...[...setAbacus($('abacus'), sum, rods)].map(c => make('span', '', c)));
+    $('rBack').disabled = at < 0;
+    $('rNext').disabled = at >= numbers.length - 1;
+  }
+  function playReplay(on) {
+    clearInterval(timer); timer = null;
+    if (on) {
+      if (at >= numbers.length - 1) { at = -1; drawStep(); }
+      timer = setInterval(() => {
+        at++; drawStep();
+        if (at >= numbers.length - 1) playReplay(false);
+      }, 2000);
+    }
+    $('rPlay').textContent = on ? 'Pause' : at >= numbers.length - 1 ? 'Play again' : 'Play';
+  }
+  function stepReplay(by) {
+    at = Math.min(numbers.length - 1, Math.max(-1, at + by));
+    drawStep(); playReplay(false);
+  }
+  function closeReplay() {
+    playReplay(false);
+    drawCounter(numbers.length, numbers.length);
+    show('result');
+    talk('happy', 'Ready for another one?');
+    $('next').focus({ preventScroll: true });
+  }
+
+  /* ---------- See how it works: blocks ----------
+     Each lesson is a list of steps. A step holds the place of every block,
+     and CSS animates the blocks from one step to the next. */
+  const n1 = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+  function problem(a, op, b) {
+    if (![a, b].every(n => Number.isInteger(n) && n >= 0 && n <= 999)) return 'Type two whole numbers from 0 to 999.';
+    if (op === '-' && b > a) return 'Put the bigger number first when you take away.';
+    if (op === '+' && a + b > 999) return 'Pick numbers that add up to 999 or less.';
+    return '';
+  }
+
+  // Small sums use ten-frames with big blocks. Bigger sums use smaller blocks in tens, then hundreds.
+  function lesson(a, op, b) {
+    if (op === '+') return a <= 10 && b <= 10 ? addSmall(a, b) : addBig(a, b);
+    return a <= 20 ? subSmall(a, b) : subBig(a, b);
+  }
+
+  function newLesson(kind, view, a, op, b) {
+    const blocks = {}, steps = [];
+    return {
+      kind, view, a, op, b, steps, top: {}, res: {}, bond: {},
+      put(id, pos, cls = '') { blocks[id] = { pos, cls }; },
+      mark(ids) { for (const id in blocks) blocks[id].cls = blocks[id].cls.replace(' mark', ''); ids.forEach(id => { blocks[id].cls += ' mark'; }); },
+      step(eq, text) { steps.push(structuredClone({ eq, text, top: this.top, res: this.res, bond: this.bond, blocks })); },
+    };
+  }
+  const span = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+
+  // Ten-frames: two frames of 10 squares, under a picture of how the number splits
+  const LEFT = 30, RIGHT = 340, TOP = 138;
+  const frame = (x, i) => [x + 4 + (i % 5) * 54, TOP + Math.floor(i / 5) * 54, 1];
+  const tray = i => [42 + i * 28, TOP + 164, .5];
+
+  function addSmall(a, b) {
+    const L = newLesson('frames', [640, 250], a, '+', b), sum = a + b, eq = `${a} + ${b}`;
+    for (let i = 0; i < a; i++) L.put('a' + i, frame(LEFT, i), 'a');
+    for (let i = 0; i < b; i++) L.put('b' + i, frame(RIGHT, i), 'b hid');
+    L.step(a, `Start with ${n1(a, 'blue block')}.`);
+    for (let i = 0; i < b; i++) L.put('b' + i, frame(RIGHT, i), 'b');
+    L.step(eq, `Add ${n1(b, 'orange block')}.`);
+    if (sum <= 10) {
+      for (let i = 0; i < b; i++) L.put('b' + i, frame(LEFT, a + i), 'b');
+      if (sum === 10) L.bond = { join: true };
+      L.step(`${eq} = ${sum}`, sum === 10 ? `${a} and ${b} are friends of 10. Together they fill the ten!` : `Slide them together and count: ${n1(sum, 'block')}.`);
+      return L;
+    }
+    // The bigger number looks for its friend, as a teacher would show it
+    const big = Math.max(a, b), small = Math.min(a, b), need = 10 - big, rest = small - need, fromB = a >= b;
+    if (need) {
+      const move = span(need, k => (fromB ? 'b' : 'a') + (small - 1 - k));
+      L.mark(move);
+      L.bond = { split: fromB ? 'b' : 'a', near: need, far: rest, link: true };
+      L.step(eq, `${big} is looking for its friend. ${big} and ${need} make 10, so split the ${small} into ${need} and ${rest}.`);
+      move.forEach((id, k) => L.put(id, frame(fromB ? LEFT : RIGHT, big + k), id[0]));
+      L.step(`10 + ${rest}`, `The friends join up: ${big} + ${need} = 10. There ${rest === 1 ? 'is' : 'are'} ${rest} more.`);
+    } else L.step(`10 + ${small}`, `One frame is already a full ten, with ${small} more.`);
+    L.step(`${eq} = ${sum}`, `10 and ${rest} make ${sum}, so ${eq} = ${sum}.`);
+    return L;
+  }
+
+  function subSmall(a, b) {
+    const L = newLesson('frames', [640, 338], a, '-', b), left = a - b, eq = `${a} ${MINUS} ${b}`, loose = Math.max(0, a - 10);
+    const place = i => (i < 10 ? frame(LEFT, i) : frame(RIGHT, i - 10));
+    for (let i = 0; i < a; i++) L.put('a' + i, place(i), 'a');
+    L.step(a, loose ? `Start with ${a}: one full ten and ${loose} more.` : `Start with ${n1(a, 'block')}.`);
+    let taken = 0;
+    const take = n => { for (let k = 0; k < n; k++) L.put('a' + (a - 1 - taken), tray(taken++), 'a gone'); };
+    const next = n => span(n, k => 'a' + (a - 1 - taken - k));
+    if (loose && b > loose) {
+      const more = b - loose;
+      L.mark(next(loose));
+      L.bond = { split: 'b', near: loose, far: more };
+      L.step(eq, `Only ${loose} ${loose === 1 ? 'is' : 'are'} outside the ten. So split ${b} into ${loose} and ${more}.`);
+      take(loose);
+      L.step(`${a} ${MINUS} ${loose} = 10`, `First take away the ${loose}. That leaves exactly 10.`);
+      L.mark(next(more));
+      L.step(`10 ${MINUS} ${more}`, `Now take ${more} from the ten. The friend of ${more} is ${10 - more}, so ${10 - more} will stay.`);
+      take(more);
+    } else {
+      L.mark(next(b));
+      L.step(eq, `Take away ${b}.` + (a === 10 ? ` The friend of ${b} is ${left}, so ${left} will stay.` : ''));
+      take(b);
+    }
+    L.step(`${eq} = ${left}`, `${n1(left, 'block')} ${left === 1 ? 'is' : 'are'} left, so ${eq} = ${left}.`);
+    return L;
+  }
+
+  /* Hundreds, tens and ones. A piece is one shape on screen: C = 1 block, R = a rod of 10, H = a square of 100.
+     A ten can also be 10 loose blocks, and a hundred can be 10 tens, so they can join up or open. */
+  const TWO = { u: 15, view: [430, 378], x: { t: 18, o: 292 }, gap: { t: 25, o: 23 }, y1: 34, y2: 218, bars: [266] };
+  const THREE = { u: 8, view: [580, 262], x: { h: 16, t: 262, o: 500 }, gap: { h: 17, t: 11, o: 12 }, y1: 36, y2: 166, bars: [247, 484] };
+  const digits = n => ({ h: Math.floor(n / 100), t: Math.floor(n / 10) % 10, o: n % 10 });
+  const say = n => { const d = digits(n); return [d.h && n1(d.h, 'hundred'), d.t && n1(d.t, 'ten'), (d.o || !n) && n1(d.o, 'one')].filter(Boolean).join(' and '); };
+
+  function bigLesson(a, op, b) {
+    const G = Math.max(a, op === '+' ? a + b : a) > 99 ? THREE : TWO, L = newLesson('rods', G.view, a, op, b);
+    L.grid = G;
+    const set = (item, x, y, cls) => {
+      if (typeof item === 'string') return L.put(item, [x, y, 1], item[1] + cls);
+      item.parts.forEach((p, k) => (item.kind === 't' ? set(p, x, y + k * G.u, cls) : set(p, x + k * G.u, y, cls)));
+    };
+    // Lay out one column of the picture: hundreds overlap like cards, tens stand side by side, ones go in fives
+    L.row = (place, items, y, cls = '') => items.forEach((it, i) => (place === 'o'
+      ? set(it, G.x.o + (i % 5) * G.gap.o, y + Math.floor(i / 5) * G.gap.o, cls)
+      : set(it, G.x[place] + i * G.gap[place], y, cls)));
+    L.ids = item => (typeof item === 'string' ? [item] : item.parts.flatMap(L.ids));
+    return L;
+  }
+  const ten = parts => ({ kind: 't', parts }), hundred = parts => ({ kind: 'h', parts });
+  const pieces = (c, d) => ({ h: span(d.h, i => 'H' + c + i), t: span(d.t, i => 'R' + c + i), o: span(d.o, i => 'C' + c + i) });
+
+  function addBig(a, b) {
+    const L = bigLesson(a, '+', b), G = L.grid, sum = a + b, eq = `${a} + ${b}`, A = digits(a), B = digits(b), S = digits(sum);
+    const p = pieces('a', A), q = pieces('b', B), both = (cls, pq, y) => { for (const k of 'hto') L.row(k, pq[k], y, cls); };
+    both('', p, G.y1); both(' hid', q, G.y2);
+    L.step(a, `${a} is ${say(a)}.`);
+    both('', q, G.y2);
+    L.step(eq, `Add ${b}, which is ${say(b)}.`);
+
+    // Ones. The bigger one goes first, so its friend can fill up the ten.
+    const join = (x, y, X, Y) => (X >= Y ? [...x, ...y] : [...y, ...x]);
+    const buddy = (X, Y, what) => { const m = Math.max(X, Y), n = Math.min(X, Y); return `The friend of ${m} is ${10 - m}, so take ${10 - m} from the ${n}. That makes 10 ${what} and ${n - 10 + m} more.`; };
+    let ones = join(p.o, q.o, A.o, B.o);
+    const n = A.o + B.o, c1 = n > 9;
+    L.row('o', ones, G.y1);
+    if (c1) L.mark(ones.slice(0, 10)); else L.res.o = n;
+    L.step(`${A.o} + ${B.o} = ${n}`, 'Ones first. ' + (c1 ? buddy(A.o, B.o, 'ones') : `${A.o} and ${B.o} make ${n}.`));
+    let tens = [...p.t], carried = [];
+    if (c1) {
+      carried = [ten(ones.slice(0, 10))]; ones = ones.slice(10);
+      tens.push(...carried);
+      L.row('t', tens, G.y1); L.row('o', ones, G.y1);
+      L.top.t = 1; L.res.o = n - 10;
+      L.step(`${n} = 10 + ${n - 10}`, `Ten ones join up into 1 ten. Carry it to the tens. ${n1(n - 10, 'one')} ${n === 11 ? 'stays' : 'stay'} behind.`);
+    }
+    tens.push(...q.t);
+    const m = tens.length, c2 = m > 9;
+    L.row('t', tens, G.y1);
+    if (c2) L.mark(tens.slice(0, 10).flatMap(L.ids)); else L.res.t = m;
+    L.step(`${A.t} + ${B.t}${c1 ? ' + 1' : ''} = ${m}`, `Now the tens: ${A.t} and ${B.t}${c1 ? ', and the 1 we carried,' : ''} make ${n1(m, 'ten')}.`);
+    const huns = [...p.h];
+    if (c2) {
+      huns.push(hundred(tens.slice(0, 10)));
+      L.row('h', huns, G.y1); L.row('t', tens.slice(10), G.y1);
+      L.mark([]);
+      L.top.h = 1; L.res.t = m - 10;
+      L.step(`${m} tens`, `Ten tens join up into 1 hundred. Carry it to the hundreds. ${n1(m - 10, 'ten')} ${m === 11 ? 'stays' : 'stay'} behind.`);
+    }
+    huns.push(...q.h);
+    L.row('h', huns, G.y1);
+    if (G === THREE) L.res.h = huns.length;
+    if (A.h + B.h) L.step(`${A.h} + ${B.h}${c2 ? ' + 1' : ''} = ${huns.length}`, `Now the hundreds: ${A.h} and ${B.h}${c2 ? ', and the 1 we carried,' : ''} make ${n1(S.h, 'hundred')}.`);
+    L.step(`${eq} = ${sum}`, `${say(sum)} make ${sum}.`);
+    return L;
+  }
+
+  function subBig(a, b) {
+    const L = bigLesson(a, '-', b), G = L.grid, left = a - b, eq = `${a} ${MINUS} ${b}`, A = digits(a), B = digits(b);
+    // Work out first which ten and which hundred will be opened, so they are drawn as parts from the start
+    const openTen = A.o < B.o, openHun = A.t - (openTen ? 1 : 0) < B.t, p = pieces('a', A);
+    const loose = () => ten(span(10, i => 'Ca' + (20 + i)));
+    if (openHun) p.h[A.h - 1] = hundred(span(10, i => (openTen && !A.t && i === 9 ? loose() : 'Ra' + (20 + i))));
+    if (openTen && A.t) p.t[A.t - 1] = loose();
+    let { h, t, o } = p;
+    const draw = () => { L.row('h', h, G.y1); L.row('t', t, G.y1); L.row('o', o, G.y1); };
+    draw();
+    L.step(a, `${a} is ${say(a)}.`);
+    L.step(eq, `We need to take away ${b}, which is ${say(b)}.`);
+    const breakHundred = why => {
+      L.mark(L.ids(h.at(-1)));
+      L.step(`${t.length} ${MINUS} ${why}`, t.length ? `Now the tens. We cannot take ${why} from ${t.length}, so borrow one hundred.` : `${B.t === why && !openTen ? 'Now the tens. ' : ''}There are no tens to use, so borrow one hundred.`);
+      t = [...t, ...h.at(-1).parts]; h = h.slice(0, -1);
+      draw(); L.mark([]);
+      L.top.h = h.length; L.top.t = t.length;
+      L.step('100 = 10 tens', `Open the hundred into 10 tens. Now there are ${t.length} tens.`);
+    };
+    if (openTen) {
+      if (!A.t) breakHundred(1);
+      L.mark(L.ids(t.at(-1)));
+      L.step(`${A.o} ${MINUS} ${B.o}`, `Ones first. We cannot take ${B.o} from ${A.o}, so borrow one ten.`);
+      o = [...o, ...t.at(-1).parts]; t = t.slice(0, -1);
+      draw(); L.mark([]);
+      L.top.t = t.length; L.top.o = o.length;
+      L.step(`${A.o} + 10 = ${o.length}`, `Open the ten into 10 ones. Now there are ${o.length} ones.`);
+    }
+    const takeOff = (place, list, n) => { const cut = list.length - n; L.row(place, list.slice(cut), G.y2, ' gone'); L.row(place, list.slice(0, cut), G.y1); L.res[place] = cut; return list.slice(0, cut); };
+    const had = o.length;
+    o = takeOff('o', o, B.o);
+    L.step(`${had} ${MINUS} ${B.o} = ${o.length}`, openTen
+      ? `Take ${B.o} from the new ten. The friend of ${B.o} is ${10 - B.o}, so ${10 - B.o} ${B.o === 9 ? 'stays' : 'stay'}.` + (A.o ? ` Then ${10 - B.o} + ${A.o} = ${o.length}.` : '')
+      : `${openTen ? '' : 'Ones first. '}Take away ${n1(B.o, 'one')}. That leaves ${o.length}.`);
+    if (openHun && h.length === A.h) breakHundred(B.t);
+    const tens = t.length;
+    t = takeOff('t', t, B.t);
+    L.step(`${tens} ${MINUS} ${B.t} = ${t.length}`, `Now the tens: take away ${n1(B.t, 'ten')}. That leaves ${t.length}.`);
+    if (G === THREE) {
+      const huns = h.length;
+      h = takeOff('h', h, B.h);
+      if (B.h) L.step(`${huns} ${MINUS} ${B.h} = ${h.length}`, `Now the hundreds: take away ${n1(B.h, 'hundred')}. That leaves ${h.length}.`);
+    }
+    L.step(`${eq} = ${left}`, `${say(left)} ${left === 1 ? 'is' : 'are'} left, so ${eq} = ${left}.`);
+    return L;
+  }
+
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; return e; };
+  let L = null, seeAt = 0, seeTimer = null, op = '+';
+
+  function openLesson(a, o, b, go) {
+    const wrong = problem(a, o, b);
+    if (!wrong && $('sums').hidden) { $('friends').hidden = true; $('sums').hidden = false; $('mFriends').setAttribute('aria-pressed', false); $('mSum').setAttribute('aria-pressed', true); }
+    $('seeError').textContent = wrong;
+    if (wrong) return;
+    op = o; drawOp();
+    $('numA').value = a; $('numB').value = b;
+    L = lesson(a, o, b); seeAt = 0;
+    const box = $('blocks');
+    box.setAttribute('viewBox', `0 0 ${L.view.join(' ')}`);
+    box.classList.toggle('three', L.grid === THREE);
+    const back = [];
+    if (L.kind === 'frames') {
+      for (const x of [LEFT, RIGHT]) for (let i = 0; i < 10; i++) {
+        const [cx, cy] = frame(x, i);
+        back.push(svg('rect', { x: cx - 4, y: cy - 4, width: 54, height: 54, class: 'cell' }));
+      }
+      if (o === '-') back.push(svg('text', { x: 32, y: TOP + 140 }, 'Taken away'), svg('rect', { x: 30, y: TOP + 151, width: 580, height: 46, rx: 10, class: 'tray' }));
+      back.push(svg('g', { id: 'bond' }));
+    } else {
+      const G = L.grid;
+      for (const [k, name] of [['h', 'Hundreds'], ['t', 'Tens'], ['o', 'Ones']]) if (G.x[k] !== undefined) back.push(svg('text', { x: G.x[k], y: 22 }, name));
+      for (const x of G.bars) back.push(svg('path', { d: `M${x} 8V${G.view[1] - 8}`, class: 'tray' }));
+      if (o === '-') back.push(svg('text', { x: 16, y: G.y2 - 8 }, 'Taken away'));
+    }
+    const blocks = Object.keys(L.steps[0].blocks).map(id => {
+      const [w, h] = { H: [10, 10], R: [1, 10] }[id[0]] ?? [1, 1], g = svg('g', { 'data-id': id, 'data-w': w, 'data-h': h });
+      if (L.kind === 'frames') g.append(svg('rect', { width: 46, height: 46, rx: 8 }));
+      else { const u = L.grid.u; g.append(svg('path', { d: span(w * h, i => `M${(i % w) * u} ${Math.floor(i / w) * u}h${u}v${u}h-${u}z`).join('') })); }
+      return g;
+    });
+    box.replaceChildren(...back, ...blocks);
+    drawLesson();
+    playLesson(go);
+  }
+
+  function drawLesson() {
+    const s = L.steps[seeAt];
+    for (const g of $('blocks').querySelectorAll('[data-id]')) {
+      const { pos: [x, y, z], cls } = s.blocks[g.dataset.id];
+      g.setAttribute('class', 'blk ' + cls);
+      g.style.transform = `translate(${x}px, ${y}px) scale(${z})`;
+    }
+    $('sayEq').textContent = s.eq;
+    $('sayText').textContent = s.text;
+    $('sBack').disabled = seeAt === 0;
+    $('sNext').disabled = seeAt === L.steps.length - 1;
+
+    if (L.kind === 'frames') drawBond(s.bond);
+
+    // The same sum in columns, filled in as the blocks move
+    const box = $('written');
+    box.hidden = L.kind === 'frames';
+    if (box.hidden) return;
+    const cols = L.grid === THREE ? ['h', 't', 'o'] : ['t', 'o'], A = digits(L.a), B = digits(L.b), sub = L.op === '-';
+    const size = { h: 100, t: 10, o: 1 }, answer = sub ? L.a - L.b : L.a + L.b;
+    const shown = (d, n, k) => (k === 'o' || n >= size[k] ? d[k] : '');
+    box.style.setProperty('--cols', cols.length + 1);
+    box.replaceChildren(
+      make('small'), ...cols.map(k => make('small', '', s.top[k] ?? '')),
+      make('span'), ...cols.map(k => make(sub && s.top[k] !== undefined ? 's' : 'span', '', shown(A, L.a, k))),
+      make('span', '', sub ? MINUS : '+'), ...cols.map(k => make('span', '', shown(B, L.b, k))),
+      make('span', 'total'), ...cols.map(k => make('span', 'total', s.res[k] === undefined ? '' : shown(s.res, answer, k))));
+  }
+
+  // The number bond above the ten-frames: one number splits so that a friend of 10 can be made
+  function drawBond({ split, near, far, link, join }) {
+    const at = { a: 220, b: 420 }, art = [], ball = (x, y, r, n, c) => art.push(svg('circle', { cx: x, cy: y, r, class: c }), svg('text', { x, y: y + 1 }, String(n)));
+    const tag = (x, anchor) => { const t = svg('text', { x, y: 112, class: 'label' }, 'friends of 10'); t.style.textAnchor = anchor; art.push(t); };
+    if (split) {
+      const x = at[split], dir = split === 'b' ? -1 : 1, close = x + 50 * dir, away = x - 50 * dir, other = split === 'b' ? at.a : at.b;
+      art.push(svg('path', { d: `M${x} 54L${close} 74M${x} 54L${away} 74` }));
+      if (link) { art.push(svg('path', { d: `M${other} 58Q${other - 12 * dir} 102 ${close + 26 * dir} 94`, class: 'link' })); tag(other + 5 * dir, dir < 0 ? 'end' : 'start'); }
+      ball(close, 94, 21, near, split); ball(away, 94, 21, far, split);
+    }
+    if (join) { art.push(svg('path', { d: 'M220 58Q320 116 420 58', class: 'link' })); tag(320, 'middle'); }
+    ball(at.a, 30, 26, L.a, 'a'); ball(at.b, 30, 26, L.b, 'b');
+    art.push(svg('text', { x: 320, y: 31 }, L.op === '+' ? '+' : MINUS));
+    $('bond').replaceChildren(...art);
+  }
+
+  function playLesson(on) {
+    clearInterval(seeTimer); seeTimer = null;
+    if (!L) return;
+    const last = L.steps.length - 1;
+    if (on) {
+      if (seeAt >= last) { seeAt = 0; drawLesson(); }
+      seeTimer = setInterval(() => { seeAt++; drawLesson(); if (seeAt >= last) playLesson(false); }, 5000);
+    }
+    $('sPlay').textContent = on ? 'Pause' : seeAt >= last ? 'Play again' : 'Play';
+  }
+  function stepLesson(by) {
+    seeAt = Math.min(L.steps.length - 1, Math.max(0, seeAt + by));
+    drawLesson(); playLesson(false);
+  }
+  function drawOp() {
+    $('opAdd').setAttribute('aria-pressed', op === '+');
+    $('opSub').setAttribute('aria-pressed', op === '-');
+  }
+  const field = id => (/^\d+$/.test($(id).value.trim()) ? Number($(id).value) : NaN);
+
+  /* ---------- See how it works: friends of 10 ---------- */
+  const ARCS = ['#e5484d', '#f08a12', '#2fa84f', '#2f86d4', '#8553ea', '#d6409f'];
+  let friend = 7, asking = false, solved = false, found = 0;
+  const arcOf = n => Math.min(n, 10 - n);
+  function buildFriends() {
+    const x = i => (i + .5) * 100;
+    $('rainbow').querySelector('svg').replaceChildren(...ARCS.map((c, i) => {
+      const p = svg('path', i < 5 ? { d: `M${x(i)} 372A${(5 - i) * 100} ${(5 - i) * 70} 0 0 1 ${x(10 - i)} 372` } : { d: 'M550 372V350' });
+      p.style.setProperty('--c', c);
+      return p;
+    }));
+    $('nums').replaceChildren(...span(11, n => {
+      const b = make('button', '', n); b.type = 'button'; b.style.setProperty('--c', ARCS[arcOf(n)]);
+      b.onclick = () => (asking ? guess(n) : meet(n));
+      return b;
+    }));
+    $('ten').replaceChildren(...span(10, i => { const c = make('span'); c.style.setProperty('--i', i); return c; }));
+  }
+  function drawFriends(n, other, lit) {
+    [...$('nums').children].forEach((b, i) => { b.className = i === n ? 'one' : i === other ? 'two' : ''; });
+    [...$('rainbow').querySelectorAll('path')].forEach((p, i) => p.setAttribute('class', lit && i === arcOf(n) ? 'lit' : ''));
+    [...$('ten').children].forEach((c, i) => { c.className = i < n ? 'a' : i < n + (other ?? 0) ? 'b' : ''; });
+    $('rainbow').classList.toggle('quiz', asking);
+    $('frEq').textContent = `${n} + ${other ?? '?'} = ${other === undefined ? 10 : n + other}`;
+    $('frPlay').textContent = asking ? 'Next number' : 'Play: find my friend';
+    $('frPlay').hidden = asking && !solved;
+    $('frStop').hidden = !asking;
+  }
+  function meet(n) {
+    asking = false; friend = n;
+    $('frAsk').textContent = 'Tap a number to meet its friend';
+    $('frText').textContent = n === 5 ? '5 is its own best friend. Two 5s fill the ten!' : `${n} and ${10 - n} are friends. Together they fill the ten!`;
+    drawFriends(n, 10 - n, true);
+  }
+  function ask() {
+    let n; do n = rand(1, 9); while (n === friend);
+    friend = n; asking = true; solved = false;
+    $('frAsk').textContent = `${n} is looking for its friend. Who makes 10?`;
+    $('frText').textContent = 'Hint: count the empty squares.';
+    drawFriends(n, undefined, false);
+    $('nums').children[0].focus({ preventScroll: true });
+  }
+  function guess(n) {
+    if (solved) return;
+    wakeAudio();
+    const sum = friend + n, off = Math.abs(10 - sum);
+    solved = sum === 10;
+    drawFriends(friend, n, solved);
+    if (solved) {
+      found++;
+      $('frText').textContent = `Yes! ${friend} and ${n} are friends of 10.`;
+      talk('cheer', found === 1 ? 'You found a friend!' : `${found} friends found!`);
+      [523, 659, 784].forEach((f, i) => beep(f, i * .11, .2));
+      burst(24);
+      $('frPlay').focus({ preventScroll: true });
+    } else {
+      $('frText').textContent = `${friend} + ${n} is ${sum}. That is ${off} too ${sum > 10 ? 'many' : 'few'}. Try again!`;
+      talk('oops', 'Nearly! Look at the ten again.');
+      beep(300, 0, .15);
+    }
+  }
+  function seeMode(mode) {
+    const f = mode === 'friends';
+    $('friends').hidden = !f; $('sums').hidden = f;
+    $('mFriends').setAttribute('aria-pressed', f); $('mSum').setAttribute('aria-pressed', !f);
+    if (f) { playLesson(false); meet(friend); }
+    else if (!L) openLesson(8, '+', 5, false);
+  }
+
+  const EXAMPLES = [
+    ['Add up to 20', [[8, '+', 8], [8, '+', 5], [9, '+', 6], [4, '+', 3]]],
+    ['Take away from 20 or less', [[16, '-', 8], [13, '-', 6], [15, '-', 9], [20, '-', 7]]],
+    ['Carry and borrow', [[28, '+', 15], [47, '+', 36], [42, '-', 17], [60, '-', 24]]],
+    ['Hundreds', [[156, '+', 78], [475, '+', 250], [324, '-', 158], [300, '-', 145]]],
+  ];
+  function drawExamples() {
+    $('exList').replaceChildren(...EXAMPLES.map(([title, list]) => {
+      const set = make('fieldset'), chips = make('div', 'chips wide');
+      chips.append(...list.map(([a, o, b]) => {
+        const btn = make('button', '', `${a} ${o === '-' ? MINUS : '+'} ${b}`);
+        btn.type = 'button';
+        btn.onclick = () => { openLesson(a, o, b, true); $('stage').scrollIntoView({ block: 'nearest' }); };
+        return btn;
+      }));
+      set.append(make('legend', '', title), chips);
+      return set;
+    }));
+  }
+
+  /* ---------- Tabs and settings panel ---------- */
+  function drawFields() {
+    if (tab === 'see') return;
+    const saved = prefs()[tab];
+    $('fields').replaceChildren(...FIELDS[tab].map(f => {
+      const set = make('fieldset'), chips = make('div', 'chips' + (f.wide ? ' wide' : ''));
+      for (const [value, text, example] of f.list) {
+        const label = make('label'), input = make('input'), face = make('span', '', text);
+        input.type = 'radio'; input.name = f.key; input.value = value; input.checked = saved[f.key] === value;
+        input.onchange = () => { if (!player()) { drawFields(); return openPlayers(); } setPref(s => { s[tab][f.key] = value; }); ready(); };
+        if (example) face.append(make('small', '', example));
+        label.append(input, face); chips.append(label);
+      }
+      set.append(make('legend', '', f.title), chips);
+      return set;
+    }));
+  }
+  function go(next) {
+    tab = next;
+    document.body.dataset.tab = tab;
+    for (const b of $('tabs').children) b.dataset.go === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+    const see = tab === 'see';
+    $('quiz').hidden = $('setup').hidden = $('sound').hidden = see;
+    $('see').hidden = $('examples').hidden = !see;
+    playLesson(false);
+    tipAt = 0;
+    drawFields(); ready();
+    if (see) seeMode('friends');
+    history.replaceState(null, '', '#' + tab);
+  }
+
+  /* ---------- Enlarged board ---------- */
+  let big = false;
+  function setBig(on) {
+    if (on === big) return;
+    big = on;
+    $('stage').classList.toggle('big', on);
+    for (const id of ['top', 'side']) $(id).inert = on;
+    $('enlarge').textContent = on ? 'Make smaller' : 'Enlarge';
+    // Some phones have no full screen mode; the board still fills the page there.
+    if (on) $('stage').requestFullscreen?.().catch(() => {});
+    else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }
+
+  /* ---------- Players ---------- */
+  function drawScores(fresh = false) {
+    const p = player(), score = num(p?.score);
+    $('playerName').textContent = p ? p.name : 'Choose player';
+    $('playerLetter').textContent = p ? [...p.name][0] : '?';
+    $('switchPlayer').setAttribute('aria-label', p ? `Player: ${p.name}. Change player` : 'Choose player');
+    $('sScore').textContent = score;
+    drawGarden(p, fresh);
+    $('sStreak').textContent = num(p?.streak);
+    $('sBest').textContent = num(p?.best);
+    $('sRounds').textContent = `${num(p?.correct)} / ${num(p?.rounds)}`;
+  }
+  function applyPrefs() {
+    const p = prefs();
+    $('size').value = p.size; $('stage').dataset.size = p.size;
+    $('sound').textContent = `Sound: ${p.sound ? 'on' : 'off'}`;
+  }
+  function choose(id) {
+    playerId = id;
+    change(d => { d.current = id; });
+    if ($('players').open) $('players').close();
+    applyPrefs(); drawScores(); drawFields(); ready();
+    if (tab !== 'see') $('start').focus({ preventScroll: true });
+  }
+  function openPlayers() {
+    const button = (text, cls, fn) => { const b = make('button', cls, text); b.type = 'button'; b.onclick = fn; return b; };
+    $('playerList').replaceChildren(...load().players.map(p => {
+      const row = make('div');
+      const del = button('Remove', '', () => {
+        if (!confirm(`Remove ${p.name} and their score from this device?`)) return;
+        change(d => { d.players = d.players.filter(x => x.id !== p.id); if (d.current === p.id) d.current = null; });
+        if (playerId === p.id) { playerId = null; applyPrefs(); drawScores(); drawFields(); ready(); }
+        openPlayers();
+      });
+      del.setAttribute('aria-label', `Remove ${p.name}`);
+      row.append(button(`${p.name} (${num(p.score)} points)`, 'pick', () => choose(p.id)), del);
+      return row;
+    }));
+    $('nick').value = '';
+    if (!$('players').open) $('players').showModal();
+  }
+  function addPlayer(e) {
+    e.preventDefault();
+    const name = $('nick').value.trim().replace(/\s+/g, ' ');
+    if (!name) { $('nickHint').textContent = 'Type a nickname first.'; return; }
+    const same = load().players.find(p => p.name.toLowerCase() === name.toLowerCase());
+    if (same) return choose(same.id);
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    change(d => d.players.push({ id, name, score: 0, streak: 0, best: 0, rounds: 0, correct: 0, prefs: prefs(null) }));
+    choose(id);
+  }
+
+  /* ---------- Wiring ---------- */
+  for (const b of $('tabs').children) b.onclick = () => go(b.dataset.go);
+  $('start').onclick = play;
+  $('next').onclick = play;
+  $('pip').onclick = tickle;
+  $('stop').onclick = () => { ready('Round stopped. No points lost.'); $('start').focus(); };
+  $('answerForm').onsubmit = check;
+  $('replay').onclick = openReplay;
+  $('toBlocks').onclick = () => { const [a, b] = numbers; go('see'); openLesson(a, b < 0 ? '-' : '+', Math.abs(b), true); };
+  $('rBack').onclick = () => stepReplay(-1);
+  $('rNext').onclick = () => stepReplay(1);
+  $('rPlay').onclick = () => playReplay(!timer);
+  $('rClose').onclick = closeReplay;
+  $('mFriends').onclick = () => seeMode('friends');
+  $('mSum').onclick = () => seeMode('sum');
+  $('frPlay').onclick = ask;
+  $('frStop').onclick = () => { asking = false; meet(friend); $('nums').children[friend].focus(); };
+  $('opAdd').onclick = () => { op = '+'; drawOp(); };
+  $('opSub').onclick = () => { op = '-'; drawOp(); };
+  $('seeForm').onsubmit = e => { e.preventDefault(); openLesson(field('numA'), op, field('numB'), true); };
+  $('sBack').onclick = () => stepLesson(-1);
+  $('sNext').onclick = () => stepLesson(1);
+  $('sPlay').onclick = () => playLesson(!seeTimer);
+  $('enlarge').onclick = () => setBig(!big);
+  $('switchPlayer').onclick = openPlayers;
+  $('newPlayer').onsubmit = addPlayer;
+  $('size').onchange = e => { setPref(s => { s.size = e.target.value; }); applyPrefs(); };
+  $('sound').onclick = () => { setPref(s => { s.sound = !s.sound; }); applyPrefs(); };
+  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) setBig(false); });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && big) setBig(false);
+    if (e.key === 'Enter' && e.repeat) e.preventDefault(); // holding Enter down does nothing extra
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && state === 'flashing') ready('The round stopped because you left the page. Start again when you are ready.');
+  });
+
+  load();
+  playerId = memory.players.some(p => p.id === memory.current) ? memory.current : null;
+  buildFriends(); drawExamples(); applyPrefs(); drawScores();
+  const asked = location.hash.slice(1);
+  go(TIPS[asked] ? asked : 'add');
+  if (!playerId) openPlayers();
+})();
+</script>
+</body>
+</html>
